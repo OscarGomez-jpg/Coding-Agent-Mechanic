@@ -1,0 +1,44 @@
+{
+  // Snippet del área {{AREA}}: FUSIONAR con la config global, no reemplazarla.
+  // Orden de permisos: lo ancho primero, lo específico detrás (último match gana).
+  // Las policies son deny duro: ningún agente (ni basic ni extreme) las levanta.
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "primary",
+  "instructions": [
+    // L3 del área, siempre cargada (mantener corta)
+    "{{HUB}}/templates/agent-area/memory/projects/_template/PROJECT.md"
+  ],
+  "worktree": {
+    // Solo si el área trabaja con repos git; si no, borrar esta clave.
+    "directory": "{{HUB}}/worktrees"
+  },
+  "permissions": [
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    // Verbos del dominio que SIEMPRE preguntan en modo basic (en extreme se liberan por agente):
+    // { "action": "shell", "resource": "<verbo-publicar>", "effect": "ask" },
+    // { "action": "shell", "resource": "rm *", "effect": "ask" }
+    { "action": "shell", "resource": "cat *.env*", "effect": "deny" }
+  ],
+  "policies": [
+    // Piso duro del dominio: ajustar a {{DENY_VERBS}} y borrar los ejemplos que no apliquen.
+    // { "action": "tool.use", "resource": "shell:<verbo-destructivo> *", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.ssh/*", "effect": "deny" }
+  ],
+  "mcp": {
+    "servers": {
+      // Solo lectura al principio. Credenciales: nunca en este archivo;
+      // usar {env:NOMBRE} o OAuth vía /mcps.
+      // "area-ro": { "type": "remote", "url": "<url>", "oauth": true }
+    }
+  }
+}

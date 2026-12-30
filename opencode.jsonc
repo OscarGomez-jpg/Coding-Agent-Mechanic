@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Espejo mínimo: al abrir OpenCode desde este hub se usa el agente autonomous
+  // y los worktrees nacen en ./worktrees. La config completa (permisos, policies,
+  // MCP de memoria, instructions) es tu config global de OpenCode: ver examples/.
+  "default_agent": "autonomous",
+  "worktree": {
+    "directory": "./worktrees"
+  }
+}

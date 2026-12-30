@@ -1,0 +1,10 @@
+# Worktrees de proyectos ajenos: entregables locales, no del hub
+worktrees/*
+!worktrees/README.md
+# Basura
+*.log
+.DS_Store
+
+# Estado runtime: reportes por proyecto y grafo MCP local (no commitear)
+reports/*/
+memory/graph/*.jsonl

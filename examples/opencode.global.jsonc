@@ -1,0 +1,122 @@
+{
+  // Ejemplo mínimo pero funcional de config global de OpenCode para este hub.
+  // Fusioná esto en tu ~/.config/opencode/opencode.jsonc (no lo pises a ciegas):
+  // reemplazá <HUB> por la ruta absoluta de tu clon del hub y amplialo a gusto
+  // (modelos por agente, más MCPs, allowlist de shell más fina, plugins, etc.).
+  // Formato: mismo que la config global de referencia (default_agent, worktree,
+  // instructions, mcp.servers, permissions y policies como arreglos ordenados:
+  // en permissions gana el último match; las policies son deny duro).
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "autonomous",
+  "worktree": {
+    "directory": "<HUB>/worktrees"
+  },
+  "instructions": [
+    "<HUB>/memory/global/MEMORY.md",
+    "<HUB>/memory/global/profile.md"
+  ],
+  "mcp": {
+    "servers": {
+      "memory": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-memory"],
+        "cwd": "<HUB>",
+        "environment": {
+          "MEMORY_FILE_PATH": "<HUB>/memory/graph/memory.jsonl"
+        }
+      }
+    }
+  },
+  // ===== Permisos: autónomo con frenos (el último match gana; lo específico va detrás de lo ancho) =====
+  "permissions": [
+    // Lectura: sí a todo, no a secretos
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "read", "resource": "*/.ssh/*", "effect": "deny" },
+    { "action": "read", "resource": "*id_rsa*", "effect": "deny" },
+    { "action": "read", "resource": "*id_ed25519*", "effect": "deny" },
+    { "action": "read", "resource": "*.pem", "effect": "deny" },
+    // Edición: sí en el proyecto, no a secretos
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+    { "action": "edit", "resource": "*/.ssh/*", "effect": "deny" },
+    { "action": "edit", "resource": "*.pem", "effect": "deny" },
+    // Descubrimiento, web, skills y memoria MCP: libres
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "memory_*", "resource": "*", "effect": "allow" },
+    { "action": "question", "resource": "*", "effect": "allow" },
+    // Fuera del proyecto: pregunta, salvo el hub (memoria/reportes/worktrees)
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "external_directory", "resource": "<HUB>/*", "effect": "allow" },
+    { "action": "read", "resource": "<HUB>/*", "effect": "allow" },
+    { "action": "edit", "resource": "<HUB>/*", "effect": "allow" },
+    // Shell dentro del proyecto: libre por defecto (lo crítico lo cortan las
+    // policies, los deny de abajo y el plugin safety.ts). Frenos al final:
+    // push / clean / merge de PR / rm simple = ask; secretos y curl con datos = deny.
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "gh pr merge *", "effect": "ask" },
+    { "action": "shell", "resource": "rm *", "effect": "ask" },
+    { "action": "shell", "resource": "cat *.env*", "effect": "deny" },
+    { "action": "shell", "resource": "cat */.ssh/*", "effect": "deny" },
+    { "action": "shell", "resource": "head *.env*", "effect": "deny" },
+    { "action": "shell", "resource": "tail *.env*", "effect": "deny" },
+    { "action": "shell", "resource": "grep *.env*", "effect": "deny" },
+    { "action": "shell", "resource": "curl *-d *", "effect": "deny" },
+    { "action": "shell", "resource": "curl *--data*", "effect": "deny" },
+    { "action": "shell", "resource": "curl *-F *", "effect": "deny" },
+    { "action": "shell", "resource": "curl *--upload-file*", "effect": "deny" },
+    { "action": "shell", "resource": "curl *-X POST*", "effect": "deny" },
+    { "action": "shell", "resource": "curl *-X PUT*", "effect": "deny" },
+    { "action": "shell", "resource": "curl *-X DELETE*", "effect": "deny" }
+  ],
+  // ===== Policies: deny duro. Gana a permisos, a "Allow always" y a config de proyecto =====
+  "policies": [
+    { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -rf *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -fr *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -r *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm --recursive *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:dd *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:mkfs*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:chmod *777*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:shutdown *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:reboot *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:poweroff *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*DROP TABLE*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*DROP DATABASE*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*drop table*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*TRUNCATE*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*truncate table*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push --force *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push -f *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push *main*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push *master*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git reset --hard *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:docker rm *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:docker rmi *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:docker volume rm *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:terraform destroy*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:kubectl delete *", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*id_rsa*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*id_ed25519*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.pem", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.env.*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*/.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.pem", "effect": "deny" },
+    // Única excepción: .env.example se puede leer (los permisos deciden el resto)
+    { "action": "tool.use", "resource": "read:*.env.example", "effect": "allow" }
+  ]
+}
